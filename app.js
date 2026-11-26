@@ -1,11 +1,11 @@
-import {installPersonalData} from './personal-data.js?v=e45584e7a8743f88';
-import {installTeamDrag} from './team-drag.js?v=e45584e7a8743f88';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=e45584e7a8743f88';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=e45584e7a8743f88';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=e45584e7a8743f88';
-import {planImport} from './transfer.js?v=e45584e7a8743f88';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=e45584e7a8743f88';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=e45584e7a8743f88';
+import {installPersonalData} from './personal-data.js?v=99079c020765c940';
+import {installTeamDrag} from './team-drag.js?v=99079c020765c940';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=99079c020765c940';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=99079c020765c940';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=99079c020765c940';
+import {planImport} from './transfer.js?v=99079c020765c940';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=99079c020765c940';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=99079c020765c940';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -48,6 +48,7 @@ const name=(t,id)=>t.version.teams.find(x=>x.id===id)?.name||'Nog te bepalen';
 const initials=n=>n.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 const teamNames=new Map(defaultCatalog.teams.map(t=>[t.name,t])),teamIds=new Map(defaultCatalog.teams.map(t=>[t.id,t]));
 const catalogPlayerIds=new Set(defaultCatalog.players.map(player=>player.id));
+const catalogClubIds=new Set(defaultCatalog.teams.filter(team=>team.type==='club').map(team=>team.id));
 const catalogScorers = new Map(defaultCatalog.players.filter(player => player.flagCode).map(player => [player.id, player]));
 const flagSprite = new URL('./data/nationality-flags.svg', import.meta.url).href;
 const regionNames = new Intl.DisplayNames(['nl'],{type:'region',fallback:'none'});
@@ -275,17 +276,17 @@ function generalMetric(label,value,context,visual=''){
   <h4>${label}</h4><strong>${value.toLocaleString('nl-NL')}</strong><p>${context}</p>${visual}
  </article>`;
 }
-function generalScorerMetric(scorers){
- const catalogScored=[...scorers].filter(id=>catalogPlayerIds.has(id)).length;
- const total=catalogPlayerIds.size;
- const otherScorers=scorers.size-catalogScored;
- const percentage=new Intl.NumberFormat('nl-NL',{style:'percent',maximumFractionDigits:2}).format(total?catalogScored/total:0);
- return `<article class="general-metric general-scorers">
-  <h4>Doelpuntenmakers</h4>
-  <strong class="general-scorer-ratio">${catalogScored.toLocaleString('nl-NL')}<span>/${total.toLocaleString('nl-NL')}</span></strong>
-  <p><b>${percentage}</b> van de spelers in de FIFA 22-catalogus heeft gescoord.</p>
-  ${otherScorers?`<p>${otherScorers} buiten de catalogus</p>`:''}
-  <button type="button" class="general-detail" data-general-list="scorers" aria-haspopup="dialog">Bekijk alle doelpuntenmakers</button>
+function generalCoverage(label,ids,catalogIds,description,details){
+ const reached=[...ids].filter(id=>catalogIds.has(id)).length;
+ const total=catalogIds.size;
+ const outside=ids.size-reached;
+ const percent=new Intl.NumberFormat('nl-NL',{style:'percent',maximumFractionDigits:2}).format(total?reached/total:0);
+ return `<article class="general-metric general-coverage">
+  <h4>${label}</h4>
+  <strong class="general-coverage-ratio">${reached.toLocaleString('nl-NL')}<span>/${total.toLocaleString('nl-NL')}</span></strong>
+  <p><b>${percent}</b> ${description}</p>
+  ${outside?`<p>${outside} buiten de catalogus</p>`:''}
+  ${details}
  </article>`;
 }
 function generalOverview(tournaments){
@@ -305,6 +306,14 @@ function openGeneralList(button){
   return;
  }
  const items=generalOverview(tournaments)[key];
+ if(key==='hatTrickScorers'){
+  const players=[...items.values()].sort((a,b)=>b.matches-a.matches||a.name.localeCompare(b.name,'nl'));
+  modal(title,players.length?`<div class="table-wrap"><table>
+   <thead><tr><th scope="col">SPELER</th><th scope="col">WEDSTRIJDEN MET HATTRICK</th></tr></thead>
+   <tbody>${players.map(player=>`<tr><td>${scorerLabel(player)}</td><td class="lime">${player.matches}</td></tr>`).join('')}</tbody>
+  </table></div>`:'<p>Nog geen hattricks in deze selectie.</p>');
+  return;
+ }
  const countries=key==='scoringCountries'||key==='topCountries'||key==='clubCountries';
  const labels=countries
   ? [...items].sort(generalCountryOrder).map(([code,name])=>generalCountryLabel(code,name))
@@ -419,12 +428,15 @@ function renderGeneral(tournaments){
  return '<div class="section-title"><h2>Algemene statistieken</h2></div>'
   +section('general-goals','⚽','Doelpunten',[
    generalMetric('Scorende nationaliteiten',scoringCountries.size,'Bekende nationaliteiten van spelers die scoorden',overviewFlags(scoringCountries,'scoringCountries')),
-   generalScorerMetric(data.scorers),
+   generalCoverage('Doelpuntenmakers',data.scorers,catalogPlayerIds,'van de spelers in de FIFA 22-catalogus heeft gescoord.',
+    '<button type="button" class="general-detail" data-general-list="scorers" aria-haspopup="dialog">Bekijk alle doelpuntenmakers</button>'),
    generalMetric('Nationaliteiten van topscorers',topCountries.size,'Topscorers per toernooi, inclusief gedeelde eerste plaatsen',overviewFlags(topCountries,'topCountries')),
-   generalMetric('Spelers met een hattrick',data.hatTrickScorers.size,'Minstens drie goals voor hetzelfde team in één wedstrijd')
+   generalMetric('Spelers met een hattrick',data.hatTrickScorers.size,'Minstens drie goals voor hetzelfde team in één wedstrijd',
+    '<button type="button" class="general-detail" data-general-list="hatTrickScorers" aria-haspopup="dialog">Bekijk hattrickmakers</button>')
   ])
   +section('general-clubs','🌍','Clubs en landen',[
-   generalMetric('Gebruikte clubs',data.clubs.size,'Unieke clubs die hebben meegedaan',overviewLogos(data.clubs,'clubs')),
+   generalCoverage('Gebruikte clubs',new Set(data.clubs.keys()),catalogClubIds,'van de clubs in de FIFA 22-catalogus heeft meegedaan.',
+    overviewLogos(data.clubs,'clubs')),
    generalMetric('Herkomstlanden van clubs',clubCountries.size,'Landen van de gebruikte clubs',overviewFlags(clubCountries,'clubCountries'))
   ])
   +section('general-finals','🏆','Finales en titels',[

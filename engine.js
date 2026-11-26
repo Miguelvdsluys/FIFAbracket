@@ -147,7 +147,7 @@ function clubCountry(team){
   || team.flagUrl?.match(/\/([a-z]{2}(?:-[a-z]{3})?)\.png(?:[?#].*)?$/i)?.[1].toLowerCase();
 }
 export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}){
- const scorers=new Set(),topScorers=new Set(),hatTrickScorers=new Set(),clubCountries=new Set();
+ const scorers=new Set(),topScorers=new Set(),hatTrickScorers=new Map(),clubCountries=new Set();
  const clubs=new Map(),champions=new Map(),finalists=new Map();
  const clubChampions=new Map(),clubFinalists=new Map();
  for(const tournament of tournaments){
@@ -186,6 +186,7 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
   const goalsPerTournament=new Map();
   for(const match of played){
    const goalsPerSide=[new Map(),new Map()];
+   const matchHattricks=new Set();
    for(const goal of match.result.goals){
     if(goal.kind!=='player')continue;
     const id=goal.playerId;
@@ -193,7 +194,14 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
     goalsPerTournament.set(id,(goalsPerTournament.get(id)||0)+goal.count);
     const side=goalsPerSide[goal.side];
     side.set(id,(side.get(id)||0)+goal.count);
-    if(side.get(id)>=3)hatTrickScorers.add(id);
+    if(side.get(id)>=3&&!matchHattricks.has(id)){
+     matchHattricks.add(id);
+     if(!hatTrickScorers.has(id)){
+      const player=tournament.version.players.find(p=>p.id===id&&p.teamId===match.teams[goal.side]);
+      hatTrickScorers.set(id,{id,name:player?.displayName||player?.name||id,matches:0});
+     }
+     hatTrickScorers.get(id).matches++;
+    }
    }
   }
   const best=Math.max(0,...goalsPerTournament.values());

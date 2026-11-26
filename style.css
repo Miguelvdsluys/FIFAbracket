@@ -348,14 +348,14 @@ dialog.team-picker-modal{inset:0;margin:0;border:0;border-radius:0;width:100vw;m
   text-align: left;
 }
 .general-detail:hover { background: #e0ecdc; }
-.general-scorers > .general-detail { margin-top: 10px; }
-.general-scorers > .general-scorer-ratio {
+.general-metric > .general-detail { margin-top: 10px; }
+.general-metric > .general-coverage-ratio {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   font-size: clamp(26px, 5vw, 40px);
 }
-.general-scorer-ratio span {
+.general-coverage-ratio span {
   color: #516b56;
   font-size: .62em;
 }
