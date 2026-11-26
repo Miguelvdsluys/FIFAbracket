@@ -79,6 +79,8 @@ export function affected(t,r,i){const out=[];for(let n=r+1;n<t.rounds.length;n++
 export function saveResult(t,r,i,result,confirm=false){
  const m=t.rounds[r][i];if(m.bye||m.teams.some(x=>!x))throw Error('Deze wedstrijd kan nog niet worden gespeeld.');
  if(!result.score.every(x=>Number.isInteger(x)&&x>=0&&x<=999))throw Error('Vul geldige scores in.');
+ if(result.mauritsSide!==undefined&&![0,1].includes(result.mauritsSide))throw Error('Kies welk team Maurits gebruikt.');
+ if(result.extraTime!==undefined&&typeof result.extraTime!=='boolean')throw Error('Ongeldige keuze voor verlenging.');
  if(result.score[0]===result.score[1]&&(!result.penalties||!result.penalties.every(x=>Number.isInteger(x)&&x>=0&&x<=999)||result.penalties[0]===result.penalties[1]))throw Error('Bij gelijkspel is een beslissende strafschoppenserie nodig.');
  result.goals.forEach(g=>{if(![0,1].includes(g.side)||!Number.isInteger(g.count)||g.count<1)throw Error('Ongeldige doelpunten.');if(g.kind==='player'&&!t.version.players.some(p=>p.id===g.playerId&&p.teamId===m.teams[g.side]))throw Error('Speler hoort niet bij deze selectie.');if(!['player','own','unknown'].includes(g.kind))throw Error('Ongeldig doelpunttype.');});
  for(let s=0;s<2;s++)if(result.goals.filter(g=>g.side===s).reduce((a,g)=>a+g.count,0)>result.score[s])throw Error('Meer doelpunten toegewezen dan gescoord.');
@@ -150,6 +152,7 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
  const scorers=new Set(),topScorers=new Set(),hatTrickScorers=new Map(),clubCountries=new Set();
  const clubs=new Map(),champions=new Map(),finalists=new Map();
  const clubChampions=new Map(),clubFinalists=new Map();
+ const playerWins={maurits:0,miguel:0};
  for(const tournament of tournaments){
   const played=matches([tournament]);
   const teams=new Map(tournament.version.teams.map(team=>[team.id,team]));
@@ -185,6 +188,11 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
   }
   const goalsPerTournament=new Map();
   for(const match of played){
+   const {mauritsSide}=match.result;
+   if(mauritsSide===0||mauritsSide===1){
+    const player=winner(match)===match.teams[mauritsSide]?'maurits':'miguel';
+    playerWins[player]++;
+   }
    const goalsPerSide=[new Map(),new Map()];
    const matchHattricks=new Set();
    for(const goal of match.result.goals){
@@ -209,7 +217,7 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
    if(total===best)topScorers.add(id);
   }
  }
- return {scorers,topScorers,hatTrickScorers,clubCountries,clubs,champions,finalists,clubChampions,clubFinalists};
+ return {scorers,topScorers,hatTrickScorers,clubCountries,clubs,champions,finalists,clubChampions,clubFinalists,playerWins};
 }
 export function records(tournaments){
  const teams=new Map();

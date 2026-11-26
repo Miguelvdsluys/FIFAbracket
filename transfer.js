@@ -1,4 +1,4 @@
-import {winner} from './engine.js?v=33012b7089b0d54c';
+import {winner} from './engine.js?v=1f415a797ec25ee3';
 const FORMAT='fifa22-encrypted-backup',ITERATIONS=600000,MAX_FILE=64*1024*1024;
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const fail=message=>{throw Error(message);};
@@ -31,6 +31,8 @@ function checkTournament(t){
     if(m.teams.some(team=>!team)||!Array.isArray(result.score)||result.score.length!==2||!result.score.every(integer)||!Array.isArray(result.goals)||!date(result.date))fail('Een uitslag in het bestand is ongeldig.');
     if(result.score[0]===result.score[1]){if(!Array.isArray(result.penalties)||result.penalties.length!==2||!result.penalties.every(integer)||result.penalties[0]===result.penalties[1])fail('Een gelijkspel mist een beslissende strafschoppenserie.');}
     else if(result.penalties!=null)fail('Een uitslag bevat een ongeldige strafschoppenserie.');
+    if(result.mauritsSide!==undefined&&![0,1].includes(result.mauritsSide))fail('Een uitslag heeft een ongeldige spelerskeuze.');
+    if(result.extraTime!==undefined&&typeof result.extraTime!=='boolean')fail('Een uitslag heeft een ongeldige keuze voor verlenging.');
     const totals=[0,0];
     for(const goal of result.goals){if(!goal||![0,1].includes(goal.side)||!['player','own','unknown'].includes(goal.kind)||!Number.isInteger(goal.count)||goal.count<1||goal.count>999)fail('Een doelpunt in het bestand is ongeldig.');if(goal.kind==='player'&&!version.players.has(goal.playerId+'\0'+m.teams[goal.side]))fail('Een doelpuntenmaker hoort niet bij de opgeslagen selectie.');totals[goal.side]+=goal.count;}
     if(totals.some((n,s)=>n>result.score[s]))fail('Er zijn meer doelpunten toegewezen dan gescoord.');

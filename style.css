@@ -595,3 +595,29 @@ dialog:has(#scorer-directory) .modal-head {
     box-shadow: 0 0 9px #6ef6c8a0;
   }
 }
+
+.match-players {
+  min-width: 0;
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid #d4e2d0;
+  border-radius: 8px;
+}
+.match-players legend {
+  padding: 0 5px;
+  color: #28462d;
+  font-weight: 700;
+}
+.match-players p { margin: 6px 0 0; }
+.match-extra-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.match-extra-time input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #386c40;
+}
