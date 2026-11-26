@@ -1,11 +1,11 @@
-import {installPersonalData} from './personal-data.js?v=99079c020765c940';
-import {installTeamDrag} from './team-drag.js?v=99079c020765c940';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=99079c020765c940';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=99079c020765c940';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=99079c020765c940';
-import {planImport} from './transfer.js?v=99079c020765c940';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=99079c020765c940';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=99079c020765c940';
+import {installPersonalData} from './personal-data.js?v=33012b7089b0d54c';
+import {installTeamDrag} from './team-drag.js?v=33012b7089b0d54c';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=33012b7089b0d54c';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=33012b7089b0d54c';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=33012b7089b0d54c';
+import {planImport} from './transfer.js?v=33012b7089b0d54c';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=33012b7089b0d54c';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=33012b7089b0d54c';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -301,8 +301,8 @@ function openGeneralList(button){
  const key=button.dataset.generalList;
  const title=esc(button.closest('.general-metric').querySelector('h4').textContent);
  const tournaments=filtered();
- if(key==='scorers'){
-  openScorerDirectory(tournaments);
+ if(key==='scorers'||key==='clubs'){
+  openScorerDirectory(tournaments,key);
   return;
  }
  const items=generalOverview(tournaments)[key];
@@ -341,12 +341,13 @@ function directoryLeagueFlags(teams){
  flags.set('English National League','gb-eng');
  return flags;
 }
-function openScorerDirectory(tournaments){
+function openScorerDirectory(tournaments,mode){
  const teams=new Map(),rosters=new Map();
  function addVersion(version){
   for(const team of version.teams){
    if(!teams.has(team.id))teams.set(team.id,team);
   }
+  if(mode==='clubs')return;
   for(const player of version.players){
    if(!rosters.has(player.teamId))rosters.set(player.teamId,new Map());
    const roster=rosters.get(player.teamId);
@@ -357,6 +358,7 @@ function openScorerDirectory(tournaments){
  for(const tournament of state.tournaments)addVersion(tournament.version);
  const leagues=new Map();
  for(const team of teams.values()){
+  if(mode==='clubs'&&team.type!=='club')continue;
   const leagueName=typeof team.league==='string'?team.league.trim():'';
   const league=team.type==='nationaal'?'Landenteams'
    :team.type==='special'?'Speciale teams'
@@ -364,12 +366,20 @@ function openScorerDirectory(tournaments){
   if(!leagues.has(league))leagues.set(league,[]);
   leagues.get(league).push(team);
  }
- const goals=new Map(stats(tournaments).players.map(player=>[player.id,player.goals]));
- scorerDirectory={goals,leagues,rosters,leagueFlags:directoryLeagueFlags(defaultCatalog.teams)};
+ const goals=mode==='scorers'?new Map(stats(tournaments).players.map(player=>[player.id,player.goals])):null;
+ const usedClubs=mode==='clubs'?generalStatistics(tournaments,teamIds,{onlyPlayed:Boolean(filterDate)}).clubs:null;
+ scorerDirectory={goals,usedClubs,leagues,rosters,leagueFlags:directoryLeagueFlags(defaultCatalog.teams)};
  renderScorerDirectory();
 }
 function renderScorerDirectory(league='',teamId=''){
- const {goals,leagues,rosters,leagueFlags}=scorerDirectory;
+ const {goals,usedClubs,leagues,rosters,leagueFlags}=scorerDirectory;
+ const ratio=(count,total)=>`<strong class="scorer-directory-count">${count.toLocaleString('nl-NL')}/${total.toLocaleString('nl-NL')}</strong>`;
+ const playerRatio=teams=>{
+  const ids=new Set();
+  for(const club of teams)for(const id of rosters.get(club.id)?.keys()||[])ids.add(id);
+  const scored=[...ids].filter(id=>goals.has(id)).length;
+  return ratio(scored,ids.size);
+ };
  const leagueFlag=name=>{
   const flagCode=leagueFlags.get(name);
   return flagCode?nationalityFlag({flagCode,nationality:nationalityName(flagCode)}):'';
@@ -398,22 +408,34 @@ function renderScorerDirectory(league='',teamId=''){
   }).join('')}</ul>`:'<p>Geen spelers beschikbaar voor dit team.</p>';
  }else if(clubs){
   title=`${leagueFlag(league)} ${esc(league)}`;
-  content=`<ul class="scorer-directory-options">${[...clubs].sort(generalTeamOrder).map(club=>`
-   <li><button type="button" data-scorer-directory data-directory-league="${esc(league)}" data-directory-team="${esc(club.id)}">
-    ${badge(club.name,club.id)} <span>${esc(club.name)}</span><span aria-hidden="true">›</span>
-   </button></li>`).join('')}</ul>`;
+  content=`<ul class="scorer-directory-options">${[...clubs].sort(generalTeamOrder).map(club=>{
+   const label=`${badge(club.name,club.id)} <span>${esc(club.name)}</span>`;
+   if(usedClubs){
+    const used=usedClubs.has(club.id);
+    return `<li class="scorer-directory-club${used?' is-used':''}">${label}<strong class="scorer-directory-count">${used?'Gebruikt':'Nog niet gebruikt'}</strong></li>`;
+   }
+   return `<li><button type="button" data-scorer-directory data-directory-league="${esc(league)}" data-directory-team="${esc(club.id)}">
+    ${label}${playerRatio([club])}
+   </button></li>`;
+  }).join('')}</ul>`;
  }else{
-  title='Competities en teams';
-  content=`<ul class="scorer-directory-options">${[...leagues.keys()].sort((a,b)=>a.localeCompare(b,'nl')).map(name=>`
-   <li><button type="button" data-scorer-directory data-directory-league="${esc(name)}">
-    ${leagueFlag(name)} <span>${esc(name)}</span><span aria-hidden="true">›</span>
-   </button></li>`).join('')}</ul>`;
+  title=usedClubs?'Competities':'Competities en teams';
+  content=`<ul class="scorer-directory-options">${[...leagues.keys()].sort((a,b)=>a.localeCompare(b,'nl')).map(name=>{
+   const teams=leagues.get(name);
+   const progress=usedClubs?ratio(teams.filter(t=>usedClubs.has(t.id)).length,teams.length):playerRatio(teams);
+   return `<li><button type="button" data-scorer-directory data-directory-league="${esc(name)}">
+    ${leagueFlag(name)} <span>${esc(name)}</span>${progress}
+   </button></li>`;
+  }).join('')}</ul>`;
  }
  const goalContext=filterTournament||filterDate?'binnen je statistiekfilters':'over alle toernooien';
- modal('Doelpuntenmakers',`<section id="scorer-directory" aria-labelledby="scorer-directory-title">
+ const description=team?`De gemarkeerde spelers hebben ${goalContext} gescoord. Goals bij andere teams tellen mee.`
+  :usedClubs?clubs?'De gemarkeerde clubs zijn gebruikt.':'Aantal gebruikte clubs / totaal aantal clubs per competitie.'
+  :'Aantal spelers dat heeft gescoord / totaal aantal spelers. Goals bij andere teams tellen mee.';
+ modal(usedClubs?'Gebruikte clubs':'Doelpuntenmakers',`<section id="scorer-directory" aria-labelledby="scorer-directory-title">
   ${breadcrumb?`<div role="navigation" aria-label="Terug naar overzicht" class="scorer-directory-path">${breadcrumb}</div>`:''}
   <h3 id="scorer-directory-title" tabindex="-1">${title}</h3>
-  ${team?`<p>De gemarkeerde spelers hebben ${goalContext} gescoord. Goals bij andere teams tellen mee.</p>`:''}
+  <p>${description}</p>
   ${content}
  </section>`);
  $('#scorer-directory-title').focus();
@@ -436,7 +458,8 @@ function renderGeneral(tournaments){
   ])
   +section('general-clubs','🌍','Clubs en landen',[
    generalCoverage('Gebruikte clubs',new Set(data.clubs.keys()),catalogClubIds,'van de clubs in de FIFA 22-catalogus heeft meegedaan.',
-    overviewLogos(data.clubs,'clubs')),
+    overviewLogos(data.clubs,'clubs')+
+    '<button type="button" class="general-detail" data-general-list="clubs" aria-haspopup="dialog">Bekijk cluboverzicht</button>'),
    generalMetric('Herkomstlanden van clubs',clubCountries.size,'Landen van de gebruikte clubs',overviewFlags(clubCountries,'clubCountries'))
   ])
   +section('general-finals','🏆','Finales en titels',[

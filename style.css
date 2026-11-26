@@ -427,7 +427,7 @@ dialog:has(#scorer-directory) .modal-head {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
   gap: 8px;
 }
-.scorer-directory-options button, .scorer-directory-players li {
+.scorer-directory-options button, .scorer-directory-club, .scorer-directory-players li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -441,7 +441,15 @@ dialog:has(#scorer-directory) .modal-head {
   overflow-wrap: anywhere;
 }
 .scorer-directory-options button:hover { background: #edf4eb; }
-.scorer-directory-options button > span:last-child { margin-left: auto; }
+.scorer-directory-count {
+  margin-left: auto;
+  flex: none;
+  color: #24552e;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.scorer-directory-club:not(.is-used) .scorer-directory-count { color: #526458; }
+.scorer-directory-club.is-used,
 .scorer-directory-players li.has-scored {
   background: #e9f5e6;
   border-color: #88b27b;
