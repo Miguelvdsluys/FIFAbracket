@@ -117,7 +117,13 @@ export function stats(ts){
  const teams=new Map(),players=new Map(),duels=new Map();
  let homeWins=0,awayWins=0;
  const team=(t,id)=>{if(!teams.has(id))teams.set(id,{id,name:t.version.teams.find(x=>x.id===id)?.name||id,entries:0,played:0,wins:0,gf:0,ga:0,finals:0,titles:0});return teams.get(id);};
- ts.forEach(t=>{t.teamIds.forEach(id=>team(t,id).entries++);const f=t.rounds.at(-1)[0];f.teams.filter(Boolean).forEach(id=>team(t,id).finals++);if(f.result)team(t,winner(f)).titles++;});
+ for(const t of ts){
+  t.teamIds.forEach(id=>team(t,id).entries++);
+  const final=t.rounds.at(-1)[0];
+  if(!final.result)continue;
+  for(const id of final.teams)team(t,id).finals++;
+  team(t,winner(final)).titles++;
+ }
  matches(ts).forEach(m=>{
  const t=m.tournament,winningTeam=winner(m);
  if(winningTeam===m.teams[0])homeWins++;

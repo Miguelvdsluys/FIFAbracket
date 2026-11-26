@@ -1,11 +1,11 @@
-import {installPersonalData} from './personal-data.js?v=c09ce07adec7ab4d';
-import {installTeamDrag} from './team-drag.js?v=c09ce07adec7ab4d';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=c09ce07adec7ab4d';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=c09ce07adec7ab4d';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=c09ce07adec7ab4d';
-import {planImport} from './transfer.js?v=c09ce07adec7ab4d';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=c09ce07adec7ab4d';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=c09ce07adec7ab4d';
+import {installPersonalData} from './personal-data.js?v=e45584e7a8743f88';
+import {installTeamDrag} from './team-drag.js?v=e45584e7a8743f88';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=e45584e7a8743f88';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=e45584e7a8743f88';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=e45584e7a8743f88';
+import {planImport} from './transfer.js?v=e45584e7a8743f88';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=e45584e7a8743f88';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=e45584e7a8743f88';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -442,12 +442,16 @@ function renderStatsSection(){
  switch (statsSection) {
  case 'venue':
   return venueResults(s);
- case 'teams':
-  return `<div class="section-title"><h2>Teams</h2><label>Sorteer op <select id="sort">${[['titles','Titels'],['finals','Finales'],['wins','Gewonnen'],['gf','Goals voor'],['entries','Deelnames'],['played','Gespeeld'],['ga','Goals tegen'],['difference','Doelsaldo']].map(([v,l])=>`<option value="${v}" ${sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+ case 'teams': {
+  const value=team=>sort==='difference'?team.gf-team.ga:team[sort];
+  const ranked=s.teams.filter(team=>sort==='difference'?team.played>0:value(team)>0)
+   .sort((a,b)=>value(b)-value(a)||a.name.localeCompare(b.name,'nl'));
+  return `<div class="section-title"><h2>Teams</h2><label>Ranglijst <select id="sort">${[['titles','Titels'],['finals','Finales'],['wins','Gewonnen'],['gf','Goals voor'],['entries','Deelnames'],['played','Gespeeld'],['ga','Goals tegen'],['difference','Doelsaldo']].map(([v,l])=>`<option value="${v}" ${sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
    <div class="table-wrap"><table>
     <thead><tr><th>TEAM</th><th>DEELN.</th><th>GS</th><th>W</th><th>GV</th><th>GT</th><th>DS</th><th>FINALES</th><th>TITELS</th></tr></thead>
-    <tbody>${s.teams.sort((a,b)=>(sort==='difference'?b.gf-b.ga-a.gf+a.ga:b[sort]-a[sort])||a.name.localeCompare(b.name)).map((x,i)=>`<tr data-team="${esc(x.id)}"><td><span class="rank">${i+1}</span>${badge(x.name)} ${esc(x.name)}</td>${[x.entries,x.played,x.wins,x.gf,x.ga,x.gf-x.ga,x.finals,x.titles].map(n=>`<td>${n}</td>`).join('')}</tr>`).join('')}</tbody>
-   </table>${!s.teams.length?'<div class="quiet">Nog geen teams in deze selectie.</div>':''}</div>`;
+    <tbody>${ranked.map((x,i)=>`<tr data-team="${esc(x.id)}"><td><span class="rank">${i+1}</span>${badge(x.name)} ${esc(x.name)}</td>${[x.entries,x.played,x.wins,x.gf,x.ga,x.gf-x.ga,x.finals,x.titles].map(n=>`<td>${n}</td>`).join('')}</tr>`).join('')}</tbody>
+   </table>${!ranked.length?'<div class="quiet">Nog geen teams die deze prestatie hebben behaald.</div>':''}</div>`;
+ }
  case 'scorers':
   return `<div class="section-title"><h2>Topscorers</h2><span class="eyebrow">EXCLUSIEF STRAFSCHOPPENSERIES</span></div>
    <div class="stats-switcher scorer-switcher" role="group" aria-label="Topscorers groeperen">

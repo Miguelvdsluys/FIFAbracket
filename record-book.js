@@ -1,4 +1,4 @@
-import {matches, winner} from './engine.js?v=c09ce07adec7ab4d';
+import {matches, winner} from './engine.js?v=e45584e7a8743f88';
 
 const groupBy = (rows, key) => {
  const groups = new Map();
@@ -334,7 +334,7 @@ const sections = [
 export const recordSections=sections.map(([id,label,items])=>({id,label,items:items.map(([number,name])=>({number,name}))}));
 const definitions=new Map(sections.flatMap(([, ,items])=>items.map(([number,name,kind,arg])=>[number,{kind,arg}])));
 const ascending=new Set([17,18,19,20,29,47,51,52,53,54,75,78,84]);
-const zeroRecords=new Set([16,35,46,47,74,75,78,84,101,102]);
+const zeroRecords=new Set([16,47,74,75,78,84]);
 const goalSubjects=new Set([1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]);
 
 export function recordSubjects(number){
