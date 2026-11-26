@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=d98cd010d838c304';
-import {installPersonalData} from './personal-data.js?v=d98cd010d838c304';
-import {installTeamDrag} from './team-drag.js?v=d98cd010d838c304';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=d98cd010d838c304';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=d98cd010d838c304';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=d98cd010d838c304';
-import {planImport} from './transfer.js?v=d98cd010d838c304';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=d98cd010d838c304';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=d98cd010d838c304';
+import {dailyFootballFact} from './football-facts.js?v=15d2c0e2995fdea5';
+import {installPersonalData} from './personal-data.js?v=15d2c0e2995fdea5';
+import {installTeamDrag} from './team-drag.js?v=15d2c0e2995fdea5';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=15d2c0e2995fdea5';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=15d2c0e2995fdea5';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=15d2c0e2995fdea5';
+import {planImport} from './transfer.js?v=15d2c0e2995fdea5';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics} from './engine.js?v=15d2c0e2995fdea5';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=15d2c0e2995fdea5';
 let storage, initialState;
 try {
  storage=await initializeStorage();
