@@ -1,4 +1,4 @@
-import {winner} from './engine.js?v=982f21551b210107';
+import {winner} from './engine.js?v=c50407f3d2ad1d20';
 const FORMAT='fifa22-encrypted-backup',ITERATIONS=600000,MAX_FILE=64*1024*1024;
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const fail=message=>{throw Error(message);};
