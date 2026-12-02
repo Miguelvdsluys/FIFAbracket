@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=faa13fb14742abd1';
-import {installPersonalData} from './personal-data.js?v=faa13fb14742abd1';
-import {installTeamDrag} from './team-drag.js?v=faa13fb14742abd1';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=faa13fb14742abd1';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=faa13fb14742abd1';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=faa13fb14742abd1';
-import {planImport} from './transfer.js?v=faa13fb14742abd1';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=faa13fb14742abd1';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=faa13fb14742abd1';
+import {dailyFootballFact} from './football-facts.js?v=205a84431cf1dc6e';
+import {installPersonalData} from './personal-data.js?v=205a84431cf1dc6e';
+import {installTeamDrag} from './team-drag.js?v=205a84431cf1dc6e';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=205a84431cf1dc6e';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=205a84431cf1dc6e';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=205a84431cf1dc6e';
+import {planImport} from './transfer.js?v=205a84431cf1dc6e';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=205a84431cf1dc6e';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=205a84431cf1dc6e';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -548,6 +548,27 @@ function renderGeneral(tournaments){
    generalMetric('Clubs in een finale',data.clubFinalists.size,'Unieke clubs die een finale haalden',overviewLogos(data.clubFinalists,'clubFinalists'))
   ]);
 }
+function wkScorerRow(player,tournaments){
+ const countries=new Map();
+ for(const tournament of tournaments){
+  for(const entry of tournament.version.players){
+   if(entry.id!==player.id||!tournament.teamIds.includes(entry.teamId)||countries.has(entry.teamId))continue;
+   const team=teamIds.get(entry.teamId)||tournament.version.teams.find(team=>team.id===entry.teamId);
+   if(team?.type!=='nationaal')continue;
+   const code=team.flagUrl?.match(/\/([a-z]{2}(?:-[a-z]{3})?)\.png$/i)?.[1];
+   const country=code?nationalityName(code,team.name):team.name;
+   countries.set(team.id,`${badge(country,team.id)} ${esc(country)}`);
+  }
+ }
+ const source=catalogScorers.get(player.id);
+ const country=countries.size?[...countries.values()].join(' / ')
+  :source?generalCountryLabel(source.flagCode,nationalityName(source.flagCode,source.nationality)):'—';
+ const entries=countries.size?tournaments.filter(t=>t.teamIds.some(id=>countries.has(id))).length:'—';
+ return `<tr data-player="${esc(player.id)}">
+  <td>${esc(playerDisplayName(player))}</td><td>${country}</td>
+  <td class="lime">${player.goals}</td><td>${player.played}</td><td>${entries}</td>
+ </tr>`;
+}
 function renderWkStatistics(tournaments){
  if(!tournaments.length)return '<h2>WK-statistieken</h2><div class="quiet">Nog geen toernooien met een naam die begint met WK-.</div>';
  const summary=dashboardStatistics(matches(tournaments));
@@ -569,7 +590,7 @@ function renderWkStatistics(tournaments){
     ${champions.length?recordTable(['TEAM','TITELS'],champions.map(team=>`<tr data-team="${esc(team.id)}"><td>${badge(team.name,team.id)} ${esc(team.name)}</td><td class="lime">${team.titles}</td></tr>`)):'<div class="quiet">Nog geen WK-kampioenen in deze selectie.</div>'}
    </section>
    <section><div class="section-title"><h3>WK-topscorers</h3></div>
-    ${scorers.length?recordTable(['SPELER','GOALS'],scorers.map(player=>`<tr data-player="${esc(player.id)}"><td>${scorerLabel(player)}</td><td class="lime">${player.goals}</td></tr>`)):'<div class="quiet">Nog geen WK-doelpunten aan spelers toegewezen.</div>'}
+    ${scorers.length?recordTable(['SPELER','LAND','GOALS','GESPEELD','WK-DEELNAMES TEAM'],scorers.map(player=>wkScorerRow(player,tournaments))):'<div class="quiet">Nog geen WK-doelpunten aan spelers toegewezen.</div>'}
    </section>
   </div>
  </section>`;
