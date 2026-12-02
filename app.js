@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=c50407f3d2ad1d20';
-import {installPersonalData} from './personal-data.js?v=c50407f3d2ad1d20';
-import {installTeamDrag} from './team-drag.js?v=c50407f3d2ad1d20';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=c50407f3d2ad1d20';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=c50407f3d2ad1d20';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=c50407f3d2ad1d20';
-import {planImport} from './transfer.js?v=c50407f3d2ad1d20';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics} from './engine.js?v=c50407f3d2ad1d20';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=c50407f3d2ad1d20';
+import {dailyFootballFact} from './football-facts.js?v=d0c1973402801903';
+import {installPersonalData} from './personal-data.js?v=d0c1973402801903';
+import {installTeamDrag} from './team-drag.js?v=d0c1973402801903';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=d0c1973402801903';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=d0c1973402801903';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=d0c1973402801903';
+import {planImport} from './transfer.js?v=d0c1973402801903';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics} from './engine.js?v=d0c1973402801903';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=d0c1973402801903';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -548,8 +548,8 @@ function renderStatsSection(){
     <button type="button" data-scorer-view="nationalities" aria-pressed="${scorerView==='nationalities'}" aria-controls="scorer-results">Nationaliteiten</button>
    </div>
    <div id="scorer-results">${scorerView==='nationalities'?renderNationalityTable(s.players):`<div class="table-wrap"><table>
-    <thead><tr><th>SPELER</th><th>GOALS</th><th><span aria-hidden="true">🏟️</span> GESPEELD</th><th>TOERNOOIEN</th><th><span aria-hidden="true">🏆</span> TITELS (FINALES)</th></tr></thead>
-    <tbody>${s.players.sort((a,b)=>b.goals-a.goals).map((p,i)=>`<tr data-player="${esc(p.id)}"><td><span class="rank">${i+1}</span>${scorerLabel(p)}</td><td class="lime">${p.goals}</td><td>${p.played}</td><td>${p.tournamentsPlayed}</td><td>${p.titles} (${p.finals})</td></tr>`).join('')}</tbody>
+    <thead><tr><th>SPELER</th><th>GOALS</th><th><span aria-hidden="true">🏟️</span> GESPEELD</th><th scope="col">GOALS PER WEDSTRIJD</th><th>TOERNOOIEN</th><th><span aria-hidden="true">🏆</span> TITELS (FINALES)</th></tr></thead>
+    <tbody>${s.players.sort((a,b)=>b.goals-a.goals).map((p,i)=>`<tr data-player="${esc(p.id)}"><td><span class="rank">${i+1}</span>${scorerLabel(p)}</td><td class="lime">${p.goals}</td><td>${p.played}</td><td>${p.played?(p.goals/p.played).toLocaleString('nl-NL',{maximumFractionDigits:2}):'—'}</td><td>${p.tournamentsPlayed}</td><td>${p.titles} (${p.finals})</td></tr>`).join('')}</tbody>
    </table>${!s.players.length?'<div class="quiet">Nog geen doelpunten aan spelers toegewezen.</div>':''}</div>`}</div>`;
  case 'duels':
   return `<div class="section-title"><h2>Onderlinge duels</h2></div>
