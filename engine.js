@@ -19,8 +19,8 @@ export function createTournament(name,version,teamIds,shuffle=false,teamCount=te
 }
 export function nextTournamentMatch(tournament){
  for(const [round,matches] of tournament.rounds.entries()){
-  const match=matches.find(candidate=>!candidate.bye&&!candidate.result&&candidate.teams.every(Boolean));
-  if(match)return {match,round};
+  const pending=matches.filter(match=>!match.bye&&!match.result);
+  if(pending.length)return {round,match:pending.find(match=>match.teams.every(Boolean))||pending[0]};
  }
  return null;
 }
@@ -90,6 +90,25 @@ export function saveResult(t,r,i,result,confirm=false){
  m.result={...result,penalties:result.score[0]===result.score[1]?result.penalties:null,date:result.date||new Date().toISOString()};propagate(t);return {saved:true};
 }
 export function matches(ts){return ts.flatMap(t=>t.rounds.flatMap((round,r)=>round.filter(m=>m.result).map(m=>({...m,tournament:t,round:r}))));}
+export function dashboardStatistics(played){
+ let goals=0,homeWins=0,awayWins=0;
+ const tournaments=new Set(),goalMatches=[0,0,0,0],scorers=new Map();
+ for(const match of played){
+  const total=match.result.score[0]+match.result.score[1];
+  goals+=total;
+  tournaments.add(match.tournament.id);
+  goalMatches[Math.min(3,Math.floor(total/3))]++;
+  if(winner(match)===match.teams[0])homeWins++;
+  else awayWins++;
+  for(const goal of match.result.goals){
+   if(goal.kind==='player')scorers.set(goal.playerId,(scorers.get(goal.playerId)||0)+goal.count);
+  }
+ }
+ return {
+  goals,matchCount:played.length,tournamentCount:tournaments.size,goalMatches,homeWins,awayWins,
+  scorers:[...scorers].map(([id,goals])=>({id,goals}))
+ };
+}
 function addPlayerAppearances(tournaments,scorers){
  if(!scorers.size)return;
  for(const t of tournaments){

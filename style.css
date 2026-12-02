@@ -632,3 +632,50 @@ dialog:has(#scorer-directory) .modal-head {
 }
 .football-fact h2 { margin: 0 0 4px; font-size: 14px; }
 .football-fact p { margin: 0; line-height: 1.5; }
+
+.dashboard-statistics { margin: 32px 0; }
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.dashboard-chart {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d7e4d6;
+  border-radius: 10px;
+  background: #fff;
+}
+.dashboard-chart h3 {
+  margin: 0 0 14px;
+  color: #28402c;
+  font-size: 15px;
+}
+.dashboard-chart ul { list-style: none; margin: 0; padding: 0; }
+.dashboard-chart li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.dashboard-chart li:last-child { margin-bottom: 0; }
+.dashboard-chart-label { overflow-wrap: anywhere; }
+.dashboard-chart-track {
+  grid-column: 1 / -1;
+  height: 7px;
+  background: #e8efe7;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dashboard-chart-track > span {
+  display: block;
+  width: var(--chart-progress);
+  height: 100%;
+  border-radius: inherit;
+  background: #4b8154;
+}
+.dashboard-chart:nth-child(2) .dashboard-chart-track > span { background: #397f78; }
+.dashboard-chart:nth-child(3) .dashboard-chart-track > span { background: #38798a; }
