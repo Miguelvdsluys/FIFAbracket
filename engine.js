@@ -18,7 +18,7 @@ export function createTournament(name,version,teamIds,shuffle=false,teamCount=te
  propagate(t);return t;
 }
 export function isWkTournament(tournament){
- return /(?:^|[^\p{L}\p{N}])wk(?=$|[^\p{L}])/iu.test(tournament.name);
+ return /^\s*wk\s*[-‐‑–—]\s*\S/iu.test(tournament.name);
 }
 export function nextTournamentMatch(tournament){
  for(const [round,matches] of tournament.rounds.entries()){
