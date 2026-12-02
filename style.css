@@ -679,3 +679,26 @@ dialog:has(#scorer-directory) .modal-head {
 }
 .dashboard-chart:nth-child(2) .dashboard-chart-track > span { background: #397f78; }
 .dashboard-chart:nth-child(3) .dashboard-chart-track > span { background: #38798a; }
+
+.wk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 18px;
+}
+.wk-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #d5e2ca;
+  border-radius: 7px;
+  background: #edf4eb;
+  color: #355144;
+  font-size: 13px;
+}
+.wk-tabs a:hover, .wk-tabs a[aria-current="page"] {
+  border-color: #84ae7e;
+  background: #fff;
+  color: #25462b;
+}
