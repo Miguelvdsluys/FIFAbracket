@@ -1,5 +1,5 @@
-import { connect } from './account.js?v=205a84431cf1dc6e';
-import { createAccountStorage } from './account-storage.js?v=205a84431cf1dc6e';
+import { connect } from './account.js?v=a2907448cf53d60d';
+import { createAccountStorage } from './account-storage.js?v=a2907448cf53d60d';
 
 const browserStorage=document.documentElement.dataset.storage==='browser';
 let db;
