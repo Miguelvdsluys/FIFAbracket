@@ -173,7 +173,7 @@ function clubCountry(team){
 export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}){
  const scorers=new Set(),topScorers=new Set(),hatTrickScorers=new Map(),clubCountries=new Set();
  const clubs=new Map(),champions=new Map(),finalists=new Map();
- const clubChampions=new Map(),clubFinalists=new Map();
+ const clubChampions=new Map(),clubFinalists=new Map(),clubTitlesByCountry=new Map();
  const playerWins={maurits:0,miguel:0};
  for(const tournament of tournaments){
   const played=matches([tournament]);
@@ -205,7 +205,13 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
    const team=resolve(id);
    if(team){
     champions.set(id,team);
-    if(team.type==='club')clubChampions.set(id,team);
+    if(team.type==='club'){
+     clubChampions.set(id,team);
+     const country=clubCountry(team);
+     if(country&&!isWkTournament(tournament)){
+      clubTitlesByCountry.set(country,(clubTitlesByCountry.get(country)||0)+1);
+     }
+    }
    }
   }
   const goalsPerTournament=new Map();
@@ -239,7 +245,7 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
    if(total===best)topScorers.add(id);
   }
  }
- return {scorers,topScorers,hatTrickScorers,clubCountries,clubs,champions,finalists,clubChampions,clubFinalists,playerWins};
+ return {scorers,topScorers,hatTrickScorers,clubCountries,clubs,champions,finalists,clubChampions,clubFinalists,clubTitlesByCountry,playerWins};
 }
 export function records(tournaments){
  const teams=new Map();

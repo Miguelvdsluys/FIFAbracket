@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=a2907448cf53d60d';
-import {installPersonalData} from './personal-data.js?v=a2907448cf53d60d';
-import {installTeamDrag} from './team-drag.js?v=a2907448cf53d60d';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=a2907448cf53d60d';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=a2907448cf53d60d';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=a2907448cf53d60d';
-import {planImport} from './transfer.js?v=a2907448cf53d60d';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=a2907448cf53d60d';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=a2907448cf53d60d';
+import {dailyFootballFact} from './football-facts.js?v=82fa89835b572a85';
+import {installPersonalData} from './personal-data.js?v=82fa89835b572a85';
+import {installTeamDrag} from './team-drag.js?v=82fa89835b572a85';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=82fa89835b572a85';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=82fa89835b572a85';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=82fa89835b572a85';
+import {planImport} from './transfer.js?v=82fa89835b572a85';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=82fa89835b572a85';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=82fa89835b572a85';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -514,6 +514,16 @@ function renderScorerDirectory(league='',teamId=''){
  </section>`);
  $('#scorer-directory-title').focus();
 }
+function renderClubTitlesByCountry(titles){
+ const countries=[...titles].map(([code,count])=>({code,count,name:nationalityName(code)}))
+  .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'nl'));
+ return `<section class="general-group" aria-labelledby="club-titles-by-country">
+  <h3 id="club-titles-by-country">Clubtitels per land</h3>
+  ${countries.length?recordTable(['LAND','CLUBTITELS'],countries.map(({code,name,count},index)=>
+   `<tr><td><span class="rank">${index+1}</span>${generalCountryLabel(code,name)}</td><td class="lime">${count.toLocaleString('nl-NL')}</td></tr>`
+  )):'<div class="quiet">Nog geen clubtitels met een bekend land in deze selectie.</div>'}
+ </section>`;
+}
 function renderGeneral(tournaments){
  const data=generalOverview(tournaments);
  const {scoringCountries,topCountries,clubCountries}=data;
@@ -546,7 +556,8 @@ function renderGeneral(tournaments){
    generalMetric('Clubs met een titel',data.clubChampions.size,'Unieke clubs die een toernooi wonnen',overviewLogos(data.clubChampions,'clubChampions')),
    generalMetric('Verschillende finalisten',data.finalists.size,'Clubs, landenteams en speciale teams die een finale haalden',overviewLogos(data.finalists,'finalists')),
    generalMetric('Clubs in een finale',data.clubFinalists.size,'Unieke clubs die een finale haalden',overviewLogos(data.clubFinalists,'clubFinalists'))
-  ]);
+  ])
+  +renderClubTitlesByCountry(data.clubTitlesByCountry);
 }
 function wkScorerRow(player,tournaments,playedMatches){
  const countries=new Map();
