@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=82fa89835b572a85';
-import {installPersonalData} from './personal-data.js?v=82fa89835b572a85';
-import {installTeamDrag} from './team-drag.js?v=82fa89835b572a85';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=82fa89835b572a85';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=82fa89835b572a85';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=82fa89835b572a85';
-import {planImport} from './transfer.js?v=82fa89835b572a85';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=82fa89835b572a85';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=82fa89835b572a85';
+import {dailyFootballFact} from './football-facts.js?v=c0782a1ab1dca1d0';
+import {installPersonalData} from './personal-data.js?v=c0782a1ab1dca1d0';
+import {installTeamDrag} from './team-drag.js?v=c0782a1ab1dca1d0';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=c0782a1ab1dca1d0';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=c0782a1ab1dca1d0';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=c0782a1ab1dca1d0';
+import {planImport} from './transfer.js?v=c0782a1ab1dca1d0';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=c0782a1ab1dca1d0';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=c0782a1ab1dca1d0';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -515,14 +515,23 @@ function renderScorerDirectory(league='',teamId=''){
  $('#scorer-directory-title').focus();
 }
 function renderClubTitlesByCountry(titles){
- const countries=[...titles].map(([code,count])=>({code,count,name:nationalityName(code)}))
+ const countries=[...titles].map(([code,clubs])=>({
+  code,name:nationalityName(code),count:[...clubs.values()].reduce((sum,club)=>sum+club.count,0)
+ }))
   .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'nl'));
  return `<section class="general-group" aria-labelledby="club-titles-by-country">
   <h3 id="club-titles-by-country">Clubtitels per land</h3>
   ${countries.length?recordTable(['LAND','CLUBTITELS'],countries.map(({code,name,count},index)=>
-   `<tr><td><span class="rank">${index+1}</span>${generalCountryLabel(code,name)}</td><td class="lime">${count.toLocaleString('nl-NL')}</td></tr>`
+   `<tr><td><button type="button" class="subtle nationality-button" data-club-title-country="${esc(code)}" aria-haspopup="dialog"><span class="rank">${index+1}</span>${generalCountryLabel(code,name)}</button></td><td class="lime">${count.toLocaleString('nl-NL')}</td></tr>`
   )):'<div class="quiet">Nog geen clubtitels met een bekend land in deze selectie.</div>'}
  </section>`;
+}
+function openClubTitlesForCountry(code){
+ const clubs=generalOverview(filtered()).clubTitlesByCountry.get(code);
+ if(!clubs)return;
+ const rows=[...clubs.values()].sort((a,b)=>b.count-a.count||generalTeamOrder(a.team,b.team)).map(({team,count})=>
+  `<tr><td>${badge(team.name,team.id)} ${esc(team.name)}</td><td class="lime">${count.toLocaleString('nl-NL')}</td></tr>`);
+ modal(generalCountryLabel(code,nationalityName(code)),recordTable(['CLUB','TITELS'],rows));
 }
 function renderGeneral(tournaments){
  const data=generalOverview(tournaments);
@@ -828,6 +837,11 @@ $('#modal').addEventListener('close',()=>{
  if(!$('#modal').open)scorerDirectory=null;
 });
 $('#app').addEventListener('click', event => {
+ const titleCountry=event.target.closest('[data-club-title-country]');
+ if(titleCountry){
+  openClubTitlesForCountry(titleCountry.dataset.clubTitleCountry);
+  return;
+ }
  const generalButton=event.target.closest('[data-general-list]');
  if(generalButton){
   openGeneralList(generalButton);

@@ -49,7 +49,7 @@ updateButton.addEventListener('click',()=>checkForUpdate(true));
 if(document.documentElement.dataset.storage==='browser'&&'serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(initialController)updateReady();});
  navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='APP_UPDATED'&&initialController)updateReady();});
- navigator.serviceWorker.register('./sw.js?v=82fa89835b572a85',{updateViaCache:'none'}).then(async value=>{
+ navigator.serviceWorker.register('./sw.js?v=c0782a1ab1dca1d0',{updateViaCache:'none'}).then(async value=>{
   registration=value;registration.addEventListener('updatefound',()=>watchWorker(registration.installing));watchWorker(registration.installing);
   await navigator.serviceWorker.ready;document.querySelector('#offline-ready').hidden=false;
   await checkForUpdate();

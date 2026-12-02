@@ -209,7 +209,9 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
      clubChampions.set(id,team);
      const country=clubCountry(team);
      if(country&&!isWkTournament(tournament)){
-      clubTitlesByCountry.set(country,(clubTitlesByCountry.get(country)||0)+1);
+      if(!clubTitlesByCountry.has(country))clubTitlesByCountry.set(country,new Map());
+      const clubs=clubTitlesByCountry.get(country);
+      clubs.set(id,{team,count:(clubs.get(id)?.count||0)+1});
      }
     }
    }
