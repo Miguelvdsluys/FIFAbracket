@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=9aab099489cf7130';
-import {installPersonalData} from './personal-data.js?v=9aab099489cf7130';
-import {installTeamDrag} from './team-drag.js?v=9aab099489cf7130';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=9aab099489cf7130';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=9aab099489cf7130';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=9aab099489cf7130';
-import {planImport} from './transfer.js?v=9aab099489cf7130';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament,isChampionsLeagueTournament,teamCountryCode} from './engine.js?v=9aab099489cf7130';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=9aab099489cf7130';
+import {dailyFootballFact} from './football-facts.js?v=4aaf42f07c69b6f9';
+import {installPersonalData} from './personal-data.js?v=4aaf42f07c69b6f9';
+import {installTeamDrag} from './team-drag.js?v=4aaf42f07c69b6f9';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=4aaf42f07c69b6f9';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=4aaf42f07c69b6f9';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=4aaf42f07c69b6f9';
+import {planImport} from './transfer.js?v=4aaf42f07c69b6f9';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament,isChampionsLeagueTournament,teamCountryCode} from './engine.js?v=4aaf42f07c69b6f9';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=4aaf42f07c69b6f9';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -186,7 +186,7 @@ const lotteryLimit=6;
 let teamLottery;
 const teamLotteryButton='<button type="button" class="team-lottery-entry" data-action="team-lottery">Teams loten</button>';
 function openTeamLottery(){
- teamLottery={teams:[null,null],remaining:[lotteryLimit,lotteryLimit],seen:new Set()};
+ teamLottery={teams:[null,null],remaining:[lotteryLimit,lotteryLimit],seen:new Set(),spinning:false};
  modal('Teamloter',`<section id="team-lottery">
   <fieldset class="team-lottery-filters"><legend>Waaruit willen jullie loten?</legend>
    <label><input id="lottery-clubs" type="checkbox" checked> Clubs</label>
@@ -220,15 +220,18 @@ function lotteryTeamLabel(team){
      </span>`
   : '<span class="muted">Sterren onbekend</span>';
  return `${badge(team.name,team.id)} <strong>${esc(team.name)}</strong>
+  ${team.league?`<span class="team-lottery-league">${esc(team.league)}</span>`:''}
   ${countryCode?`<span class="team-lottery-country">${generalCountryLabel(countryCode,nationalityName(countryCode,team.country))}</span>`:''}
   ${rating}`;
 }
 function updateTeamLottery(){
  const teams=availableLotteryTeams();
+ const {spinning}=teamLottery;
  const started=Boolean(teamLottery.teams[0]);
+ $('#lottery-clubs').disabled=$('#lottery-countries').disabled=spinning;
  const first=$('[data-lottery-first]');
  first.hidden=started;
- first.disabled=teams.length<2;
+ first.disabled=spinning||teams.length<2;
  const status=$('#team-lottery-status');
  status.textContent=teams.length<(started?1:2)?'Zet clubs of landenteams aan om te loten.':'';
  for(const [side,team] of teamLottery.teams.entries()){
@@ -240,21 +243,52 @@ function updateTeamLottery(){
   $(`[data-lottery-remaining="${side}"]`).textContent=started?`${teamLottery.remaining[side]}/${lotteryLimit} herkansingen over`:'';
   const button=$(`[data-lottery-side="${side}"]`);
   button.hidden=!started;
-  button.disabled=teamLottery.remaining[side]===0||teams.length===0;
+  button.disabled=spinning||teamLottery.remaining[side]===0||teams.length===0;
  }
 }
-function drawLotteryTeams(side=null){
+function spinLotteryReel(result,teams,winner,duration){
+ const previewCount=Math.min(7,teams.length);
+ const previews=Array.from({length:previewCount},(_,step)=>teams[Math.floor(step*teams.length/previewCount)]);
+ const entries=[...previews,winner];
+ result.setAttribute('aria-busy','true');
+ result.innerHTML=`<div class="team-lottery-reel" aria-hidden="true">
+  <div class="team-lottery-reel-track">${entries.map(team=>`<div class="team-lottery-reel-row">
+   ${badge(team.name,team.id)} <span>${esc(team.name)}</span>
+  </div>`).join('')}</div>
+ </div>`;
+ const offset=row=>`translateY(${-(row+0.5)*100/entries.length}%)`;
+ return result.querySelector('.team-lottery-reel-track').animate([
+  {transform:offset(0)},{transform:offset(entries.length-1)}
+ ],{duration,easing:'cubic-bezier(.15,.55,.18,1)',fill:'forwards'}).finished.catch(()=>{});
+}
+async function drawLotteryTeams(side=null){
+ const lottery=teamLottery;
  const teams=availableLotteryTeams();
  const first=side===null;
- if(first?teamLottery.teams[0]||teams.length<2:!teamLottery.teams[side]||!teamLottery.remaining[side]||!teams.length)return;
- for(const index of first?[0,1]:[side]){
+ if(lottery.spinning)return;
+ if(first?lottery.teams[0]||teams.length<2:!lottery.teams[side]||!lottery.remaining[side]||!teams.length)return;
+ const picks=(first?[0,1]:[side]).map(index=>{
   const [team]=teams.splice(Math.floor(Math.random()*teams.length),1);
-  teamLottery.teams[index]=team;
-  teamLottery.seen.add(team.id);
-  if(!first)teamLottery.remaining[index]--;
+  return {index,team,result:$(`[data-lottery-result="${index}"]`)};
+ });
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  lottery.spinning=true;
+  updateTeamLottery();
+  await Promise.all(picks.map(({index,team,result})=>spinLotteryReel(result,teams,team,760+index*180)));
+  if(teamLottery!==lottery||!$('#modal').open||!picks[0].result.isConnected)return;
+ }
+ lottery.spinning=false;
+ for(const {index,team,result} of picks){
+  lottery.teams[index]=team;
+  lottery.seen.add(team.id);
+  if(!first)lottery.remaining[index]--;
+  result.removeAttribute('aria-busy');
  }
  updateTeamLottery();
- if(first)$('[data-lottery-side="0"]').focus();
+ if(first||document.activeElement===document.body){
+  const button=$(`[data-lottery-side="${side??0}"]`);
+  (button.disabled?$('#team-lottery button:not([hidden]):not(:disabled)')||$('#modal [data-close]'):button).focus();
+ }
 }
 function dashboard(){const ts=state.tournaments,ms=matches(ts),summary=dashboardStatistics(ms),active=ts.filter(t=>!done(t)),champions=ts.filter(done);return title('JOUW TOERNOOICENTRUM','Klaar voor de aftrap<span class="lime">?</span>','De rivaliteit begint op het veld. De historie schrijf je hier.')+`<section class="hero"><div><div class="eyebrow">ELKE WEDSTRIJD TELT</div><h2>Één schema.<br>Één kampioen.<br><span>Jullie verhaal.</span></h2><p>Van de eerste aftrap tot de beslissende penalty.<br>Houd de strijd bij, wij bewaren de cijfers.</p><div class="team-lottery-actions"><button class="primary" data-action="new">Start een toernooi ↗</button>${teamLotteryButton}</div></div><div class="hero-art" aria-hidden="true"><div class="pitch"></div><div class="giant">22</div><div class="art-caption">THE ROAD TO GLORY <span>↗</span></div></div></section><div class="metrics">${[['Actieve toernooien',active.length,'⌘'],['Gespeelde wedstrijden',ms.length,'⚽'],['Gescoorde goals',summary.goals,'↗'],['Gekroonde kampioenen',champions.length,'♜']].map(([label,n,icon])=>`<div class="metric"><span>${label}<i>${icon}</i></span><strong>${String(n).padStart(2,'0')}</strong><small>Over alle toernooien</small></div>`).join('')}</div><section class="football-fact" aria-labelledby="football-fact-title"><h2 id="football-fact-title">Voetbalweetje van de dag</h2><p id="daily-football-fact">${esc(dailyFootballFact())}</p></section><div class="section-title"><h2>De bal rolt <span class="count">${active.length}</span></h2><a href="#tournaments">Alle toernooien ↗</a></div>${active.length?`<div class="cards">${active.map(tournamentCard).join('')}</div>`:empty('Jouw eerste kampioen wacht','Nodig je vrienden uit, kies je teams en laat de strijd beginnen.')}<div class="two-col"><section><div class="section-title"><h2>Volgende aftrap</h2><span class="eyebrow">EERSTVOLGENDE RONDE</span></div>${dashboardNextMatches(active)||'<div class="quiet">Het speelschema verschijnt zodra je een toernooi start.</div>'}</section><section><div class="section-title"><h2>Laatste fluitsignaal</h2><a href="#archive">Het archief ↗</a></div>${ms.slice().sort((a,b)=>b.result.date.localeCompare(a.result.date)).slice(0,4).map(m=>matchCard(m.tournament,m,m.round,m.tournament.rounds[m.round].findIndex(x=>x.id===m.id))).join('')||'<div class="quiet">Nog geen uitslagen. Tijd om geschiedenis te schrijven.</div>'}</section></div>${renderDashboardStatistics(ts,summary)}${champions.length?'<div class="section-title"><h2>De eregalerij</h2></div><div class="cards">'+champions.map(tournamentCard).join('')+'</div>':''}`;}
 function renderTree(t){
