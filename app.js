@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=3b728eac4e8ce5c7';
-import {installPersonalData} from './personal-data.js?v=3b728eac4e8ce5c7';
-import {installTeamDrag} from './team-drag.js?v=3b728eac4e8ce5c7';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=3b728eac4e8ce5c7';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=3b728eac4e8ce5c7';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=3b728eac4e8ce5c7';
-import {planImport} from './transfer.js?v=3b728eac4e8ce5c7';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament,isChampionsLeagueTournament} from './engine.js?v=3b728eac4e8ce5c7';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=3b728eac4e8ce5c7';
+import {dailyFootballFact} from './football-facts.js?v=9aab099489cf7130';
+import {installPersonalData} from './personal-data.js?v=9aab099489cf7130';
+import {installTeamDrag} from './team-drag.js?v=9aab099489cf7130';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=9aab099489cf7130';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=9aab099489cf7130';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=9aab099489cf7130';
+import {planImport} from './transfer.js?v=9aab099489cf7130';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament,isChampionsLeagueTournament,teamCountryCode} from './engine.js?v=9aab099489cf7130';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=9aab099489cf7130';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -210,6 +210,19 @@ function availableLotteryTeams(){
  return defaultCatalog.teams.filter(team=>!teamLottery.seen.has(team.id)&&
   (clubs&&team.type==='club'||countries&&team.type==='nationaal'));
 }
+function lotteryTeamLabel(team){
+ const countryCode=teamCountryCode(team);
+ const stars=team.estimatedStars;
+ const rating=Number.isFinite(stars)
+  ? `<span class="team-lottery-rating" role="img" aria-label="Geschat: ${stars.toLocaleString('nl')} van 5 sterren">
+      <span class="team-lottery-stars" aria-hidden="true" style="--star-fill:${stars/5*100}%">★★★★★</span>
+      <span aria-hidden="true">Geschat</span>
+     </span>`
+  : '<span class="muted">Sterren onbekend</span>';
+ return `${badge(team.name,team.id)} <strong>${esc(team.name)}</strong>
+  ${countryCode?`<span class="team-lottery-country">${generalCountryLabel(countryCode,nationalityName(countryCode,team.country))}</span>`:''}
+  ${rating}`;
+}
 function updateTeamLottery(){
  const teams=availableLotteryTeams();
  const started=Boolean(teamLottery.teams[0]);
@@ -222,7 +235,7 @@ function updateTeamLottery(){
   const result=$(`[data-lottery-result="${side}"]`);
   if(result.dataset.teamId!==(team?.id||'')){
    result.dataset.teamId=team?.id||'';
-   result.innerHTML=team?`${badge(team.name,team.id)} <strong>${esc(team.name)}</strong>`:'<span class="muted">Nog geen team</span>';
+   result.innerHTML=team?lotteryTeamLabel(team):'<span class="muted">Nog geen team</span>';
   }
   $(`[data-lottery-remaining="${side}"]`).textContent=started?`${teamLottery.remaining[side]}/${lotteryLimit} herkansingen over`:'';
   const button=$(`[data-lottery-side="${side}"]`);

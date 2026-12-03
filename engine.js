@@ -167,9 +167,11 @@ const clubCountryOverrides={
  'sofifa:team:1960':'gb-wls',
  'sofifa:team:1961':'gb-wls',
  'sofifa:team:112254':'gb-wls',
- 'sofifa:team:445':'gb-nir'
+ 'sofifa:team:445':'gb-nir',
+ 'sofifa:team:111139':'ca',
+ 'sofifa:team:101112':'ca'
 };
-function clubCountry(team){
+export function teamCountryCode(team){
  return clubCountryOverrides[team.id]
   || team.flagUrl?.match(/\/([a-z]{2}(?:-[a-z]{3})?)\.png(?:[?#].*)?$/i)?.[1].toLowerCase();
 }
@@ -191,7 +193,7 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
    const team=resolve(id);
    if(team?.type!=='club')continue;
    clubs.set(id,team);
-   const country=clubCountry(team);
+   const country=teamCountryCode(team);
    if(country)clubCountries.add(country);
   }
   const final=tournament.rounds.at(-1)[0];
@@ -210,7 +212,7 @@ export function generalStatistics(tournaments,catalogTeams,{onlyPlayed=false}={}
     champions.set(id,team);
     if(team.type==='club'){
      clubChampions.set(id,team);
-     const country=clubCountry(team);
+     const country=teamCountryCode(team);
      if(country&&!isWkTournament(tournament)){
       if(!clubTitlesByCountry.has(country))clubTitlesByCountry.set(country,new Map());
       const clubs=clubTitlesByCountry.get(country);

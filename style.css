@@ -742,10 +742,32 @@ dialog:has(#scorer-directory) .modal-head {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 115px;
+  min-height: 145px;
   overflow-wrap: anywhere;
 }
 .team-lottery-result .badge { width: 52px; height: 55px; }
+.team-lottery-country, .team-lottery-rating {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #48604a;
+  font-size: 13px;
+}
+.team-lottery-country .scorer-flag { flex: none; }
+.team-lottery-rating { flex-wrap: wrap; row-gap: 1px; }
+.team-lottery-stars {
+  color: #806000;
+  font: 20px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+@supports (background-clip: text) {
+  .team-lottery-stars {
+    background: linear-gradient(90deg, #806000 var(--star-fill), #738473 var(--star-fill));
+    background-clip: text;
+    color: transparent;
+  }
+}
 .team-lottery-side small { display: block; color: #48604a; }
 .team-lottery-side button { min-height: 44px; margin-top: 4px; }
 #team-lottery-status:empty { display: none; }
