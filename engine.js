@@ -20,6 +20,9 @@ export function createTournament(name,version,teamIds,shuffle=false,teamCount=te
 export function isWkTournament(tournament){
  return /^\s*wk\s*[-‐‑–—]\s*\S/iu.test(tournament.name);
 }
+export function isChampionsLeagueTournament(tournament){
+ return /^\s*t\s*(?:[-‐‑–—]\s*)?\d+(?=$|[^\p{L}\p{N}])/iu.test(tournament.name);
+}
 export function nextTournamentMatch(tournament){
  for(const [round,matches] of tournament.rounds.entries()){
   const pending=matches.filter(match=>!match.bye&&!match.result);

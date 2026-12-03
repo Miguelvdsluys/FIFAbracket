@@ -681,9 +681,6 @@ dialog:has(#scorer-directory) .modal-head {
 .dashboard-chart:nth-child(3) .dashboard-chart-track > span { background: #38798a; }
 
 .wk-summary-tables { margin-top: 16px; }
-@media (min-width: 1000px) {
-  .two-col.wk-summary-tables { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-}
 @media (max-width: 560px) {
   .stats-main-switcher [data-stats-section="wk"] { grid-column: 1 / -1; }
 }

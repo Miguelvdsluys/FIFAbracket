@@ -1,12 +1,12 @@
-import {dailyFootballFact} from './football-facts.js?v=c0782a1ab1dca1d0';
-import {installPersonalData} from './personal-data.js?v=c0782a1ab1dca1d0';
-import {installTeamDrag} from './team-drag.js?v=c0782a1ab1dca1d0';
-import {bracketLayout,linearBracketLayout} from './bracket.js?v=c0782a1ab1dca1d0';
-import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=c0782a1ab1dca1d0';
-import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=c0782a1ab1dca1d0';
-import {planImport} from './transfer.js?v=c0782a1ab1dca1d0';
-import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament} from './engine.js?v=c0782a1ab1dca1d0';
-import {recordBook,recordSections,recordSubjects} from './record-book.js?v=c0782a1ab1dca1d0';
+import {dailyFootballFact} from './football-facts.js?v=429fbe87e1ec85b9';
+import {installPersonalData} from './personal-data.js?v=429fbe87e1ec85b9';
+import {installTeamDrag} from './team-drag.js?v=429fbe87e1ec85b9';
+import {bracketLayout,linearBracketLayout} from './bracket.js?v=429fbe87e1ec85b9';
+import {loadBuiltInCatalog,withDefaultCatalog,withSpecialTeams} from './catalog.js?v=429fbe87e1ec85b9';
+import {initializeStorage,loadLocalState,loadState,saveState} from './storage.js?v=429fbe87e1ec85b9';
+import {planImport} from './transfer.js?v=429fbe87e1ec85b9';
+import {createTournament,addTeam,editTeam,openTeamSlots,winner,saveResult,matches,stats,nextTournamentMatch,generalStatistics,dashboardStatistics,isWkTournament,isChampionsLeagueTournament} from './engine.js?v=429fbe87e1ec85b9';
+import {recordBook,recordSections,recordSubjects} from './record-book.js?v=429fbe87e1ec85b9';
 let storage, initialState;
 try {
  storage=await initializeStorage();
@@ -37,6 +37,12 @@ const statsSections = [
 ];
 let statsSection = 'teams';
 let scorerView = 'players';
+let scorerScope='combined';
+const scorerScopes=[
+ ['combined','Gecombineerd'],
+ ['champions-league','Champions League'],
+ ['wk','WK']
+];
 let recordSection='goals';
 let recordNumber=1;
 let recordSubject='teams';
@@ -195,11 +201,20 @@ function tournamentOverview(){
    :empty('Een nieuw toernooi begint bij jou','Kies 2 tot 32 teams. Wij regelen het knock-outschema.'));
 }
 function tournaments(){if(!selected)return tournamentOverview();const t=state.tournaments.find(t=>t.id===selected);if(!t){selected=null;return tournaments();}return `<div class="bracket-focus-bar"><button class="subtle" data-action="back">← Toernooien</button><div><b>${esc(t.name)}</b><small>${t.teamIds.length}/${t.teamCount||t.teamIds.length} teams · ${matches([t]).length} wedstrijden gespeeld</small></div><button class="bracket-eye" data-toggle-overview aria-label="Hele schema bekijken"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="bracket-menu-button" data-bracket-menu aria-label="Toernooiopties" aria-expanded="false">⋮</button></div><div class="tournament-heading"><button class="subtle" data-action="back">← Alle toernooien</button>`+title(`${t.teamIds.length}/${t.teamCount||t.teamIds.length} TEAMS · ${done(t)?'AFGEROND':'ACTIEF'}`,esc(t.name),`FIFA 22 · ${matches([t]).length} gespeelde wedstrijden`,false)+`</div>${openTeamSlots(t).length?`<div class="pending-teams-bar"><span>${openTeamSlots(t).length} plekken nog vrij. Je kunt al wedstrijden spelen.</span><button data-fill-teams="${t.id}" class="primary">Teams aanvullen</button></div>`:''}`+(done(t)?`<div class="champion">♜ <div><small>KAMPIOEN</small><h2>${badge(name(t,winner(t.rounds.at(-1)[0])),winner(t.rounds.at(-1)[0]))} ${esc(name(t,winner(t.rounds.at(-1)[0])))}</h2><p>Finalist: ${esc(name(t,t.rounds.at(-1)[0].teams.find(x=>x!==winner(t.rounds.at(-1)[0]))))}</p></div></div>`:'')+renderTree(t)+`<div class="round-view" ${bracketViews[t.id]==='rounds'?'':'hidden'}><label class="mobile-round">Ronde <select id="round-select">${t.rounds.map((_,r)=>`<option value="${r}" ${r===(mobileRounds[t.id]||0)?'selected':''}>${roundName(t,r)}</option>`).join('')}</select></label><div class="bracket">${t.rounds.map((round,r)=>`<section class="bracket-round ${r===(mobileRounds[t.id]||0)?'mobile-selected':''}" data-round="${r}"><h3>${roundName(t,r)} <span>${round.length}</span></h3><div class="round-matches">${round.map((m,i)=>matchCard(t,m,r,i)).join('')}</div></section>`).join('')}</div></div><button class="danger" data-delete="${t.id}">Toernooi verwijderen</button>`;}
+function activeScorerScope(){
+ if(isWkStatsRoute())return 'wk';
+ return page==='rankings'&&statsSection==='scorers'?scorerScope:'combined';
+}
 function statsTournaments(){
- return isWkStatsRoute()?state.tournaments.filter(isWkTournament):state.tournaments;
+ const scope=activeScorerScope();
+ if(scope==='wk')return state.tournaments.filter(isWkTournament);
+ if(scope==='champions-league')return state.tournaments.filter(isChampionsLeagueTournament);
+ return state.tournaments;
 }
 function filtered(){
- return statsTournaments().filter(t=>!filterTournament||t.id===filterTournament).map(t=>{
+ const tournaments=statsTournaments();
+ const selected=tournaments.find(t=>t.id===filterTournament);
+ return (selected?[selected]:tournaments).map(t=>{
   if(!filterDate)return t;
   const clone=structuredClone(t);
   clone.rounds.forEach(round=>round.forEach(m=>{if(m.result&&m.result.date.slice(0,10)<filterDate)m.result=null;}));
@@ -207,7 +222,7 @@ function filtered(){
  });
 }
 function filters(){
- return `<div class="filters"><label>Toernooi<select id="filter-tournament"><option value="">${isWkStatsRoute()?'Alle WK-toernooien':'Alle toernooien'}</option>
+ return `<div class="filters"><label>Toernooi<select id="filter-tournament"><option value="">${{wk:'Alle WK-toernooien','champions-league':'Alle Champions League-toernooien'}[activeScorerScope()]||'Alle toernooien'}</option>
   ${statsTournaments().map(t=>`<option value="${esc(t.id)}" ${filterTournament===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}
  </select></label><label>Resultaten vanaf<input id="filter-date" type="date" value="${filterDate}"></label><button class="subtle" data-action="clear-filter">Filters wissen</button></div>`;
 }
@@ -265,7 +280,7 @@ function openNationality(code){
  if(!group)return;
  const players=group.players.sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,'nl'));
  modal(`${nationalityFlag(group,true)} ${esc(group.nationality)}`,
-  `<p>${group.goals} goals over alle toernooien</p><div class="table-wrap"><table>
+  `<p>${group.goals} goals ${activeScorerScope()==='combined'?'over alle toernooien':'in deze toernooireeks'}</p><div class="table-wrap"><table>
   <thead><tr><th scope="col">DOELPUNTENMAKER</th><th scope="col">GOALS</th></tr></thead>
   <tbody>${players.map(player=>`<tr><td>${scorerLabel(player)}</td><td class="lime">${player.goals}</td></tr>`).join('')}</tbody>
   </table></div>`);
@@ -568,7 +583,7 @@ function renderGeneral(tournaments){
   ])
   +renderClubTitlesByCountry(data.clubTitlesByCountry);
 }
-function wkScorerRow(player,tournaments,playedMatches){
+function wkScorerDetails(player,tournaments,playedMatches){
  const countries=new Map();
  for(const tournament of tournaments){
   for(const entry of tournament.version.players){
@@ -584,11 +599,28 @@ function wkScorerRow(player,tournaments,playedMatches){
  const country=countries.size?[...countries.values()].join(' / ')
   :source?generalCountryLabel(source.flagCode,nationalityName(source.flagCode,source.nationality)):'—';
  const entries=countries.size?tournaments.filter(t=>t.teamIds.some(id=>countries.has(id))).length:'—';
- const played=countries.size?playedMatches.filter(match=>match.teams.some(id=>countries.has(id))).length:player.played;
- return `<tr data-player="${esc(player.id)}">
-  <td>${esc(playerDisplayName(player))}</td><td>${country}</td>
-  <td class="lime">${player.goals}</td><td>${played}</td><td>${entries}</td>
- </tr>`;
+ const games=countries.size?playedMatches.filter(match=>match.teams.some(id=>countries.has(id))):null;
+ const finals=games?.filter(match=>match.round===match.tournament.rounds.length-1);
+ return {
+  label:`${esc(playerDisplayName(player))} <small>${country}</small>`,
+  played:games?.length??player.played,entries,
+  titles:finals?.filter(match=>countries.has(winner(match))).length??player.titles,
+  finals:finals?.length??player.finals
+ };
+}
+function renderScorerTable(players,tournaments,{wk=false,limit=Infinity,playedMatches}={}){
+ if(!players.length)return '<div class="quiet">Nog geen doelpunten aan spelers toegewezen.</div>';
+ if(wk)playedMatches??=matches(tournaments);
+ const ranked=players.slice().sort((a,b)=>b.goals-a.goals||playerDisplayName(a).localeCompare(playerDisplayName(b),'nl')).slice(0,limit);
+ const headers=['SPELER','GOALS','<span aria-hidden="true">🏟️</span> GESPEELD','GOALS PER WEDSTRIJD',wk?'WK-DEELNAMES TEAM':'TOERNOOIEN','<span aria-hidden="true">🏆</span> TITELS (FINALES)'];
+ return recordTable(headers,ranked.map((player,index)=>{
+  const details=wk?wkScorerDetails(player,tournaments,playedMatches):{
+   label:scorerLabel(player),played:player.played,entries:player.tournamentsPlayed,titles:player.titles,finals:player.finals
+  };
+  const average=details.played?(player.goals/details.played).toLocaleString('nl-NL',{maximumFractionDigits:2}):'—';
+  return `<tr data-player="${esc(player.id)}"><td><span class="rank">${index+1}</span>${details.label}</td>
+   <td class="lime">${player.goals}</td><td>${details.played}</td><td>${average}</td><td>${details.entries}</td><td>${details.titles} (${details.finals})</td></tr>`;
+ }));
 }
 function renderWkStatistics(tournaments){
  if(!tournaments.length)return '<h2>WK-statistieken</h2><div class="quiet">Nog geen toernooien met een naam die begint met WK-.</div>';
@@ -596,7 +628,6 @@ function renderWkStatistics(tournaments){
  const summary=dashboardStatistics(playedMatches);
  const {teams,players}=stats(tournaments);
  const champions=teams.filter(team=>team.titles>0).sort((a,b)=>b.titles-a.titles||a.name.localeCompare(b.name,'nl'));
- const scorers=players.sort((a,b)=>b.goals-a.goals||playerDisplayName(a).localeCompare(playerDisplayName(b),'nl')).slice(0,5);
  const average=summary.matchCount?(summary.goals/summary.matchCount).toLocaleString('nl-NL',{maximumFractionDigits:2}):'—';
  const cards=[
   generalMetric('WK-toernooien',tournaments.length,'Toernooien in deze selectie'),
@@ -607,12 +638,12 @@ function renderWkStatistics(tournaments){
  return `<section class="general-group" aria-labelledby="wk-statistics-title">
   <div class="section-title"><h2 id="wk-statistics-title">WK-statistieken</h2></div>
   <div class="general-grid">${cards.join('')}</div>
-  <div class="two-col wk-summary-tables">
+  <div class="wk-summary-tables">
    <section><div class="section-title"><h3>WK-kampioenen</h3></div>
     ${champions.length?recordTable(['TEAM','TITELS'],champions.map(team=>`<tr data-team="${esc(team.id)}"><td>${badge(team.name,team.id)} ${esc(team.name)}</td><td class="lime">${team.titles}</td></tr>`)):'<div class="quiet">Nog geen WK-kampioenen in deze selectie.</div>'}
    </section>
-   <section><div class="section-title"><h3>WK-topscorers</h3></div>
-    ${scorers.length?recordTable(['SPELER','LAND','GOALS','GESPEELD','WK-DEELNAMES TEAM'],scorers.map(player=>wkScorerRow(player,tournaments,playedMatches))):'<div class="quiet">Nog geen WK-doelpunten aan spelers toegewezen.</div>'}
+   <section><div class="section-title"><h3>WK-topscorers</h3><button type="button" class="subtle" data-open-wk-scorers>Bekijk volledige lijst</button></div>
+    ${renderScorerTable(players,tournaments,{wk:true,limit:5,playedMatches})}
    </section>
   </div>
  </section>`;
@@ -638,14 +669,14 @@ function renderStatsSection(){
  }
  case 'scorers':
   return `<div class="section-title"><h2>Topscorers</h2><span class="eyebrow">EXCLUSIEF STRAFSCHOPPENSERIES</span></div>
+   <div class="stats-switcher scorer-switcher" role="group" aria-label="Toernooireeks">
+    ${scorerScopes.map(([id,label])=>`<button type="button" data-scorer-scope="${id}" aria-pressed="${scorerScope===id}" aria-controls="scorer-results">${label}</button>`).join('')}
+   </div>
    <div class="stats-switcher scorer-switcher" role="group" aria-label="Topscorers groeperen">
     <button type="button" data-scorer-view="players" aria-pressed="${scorerView==='players'}" aria-controls="scorer-results">Spelers</button>
     <button type="button" data-scorer-view="nationalities" aria-pressed="${scorerView==='nationalities'}" aria-controls="scorer-results">Nationaliteiten</button>
    </div>
-   <div id="scorer-results">${scorerView==='nationalities'?renderNationalityTable(s.players):`<div class="table-wrap"><table>
-    <thead><tr><th>SPELER</th><th>GOALS</th><th><span aria-hidden="true">🏟️</span> GESPEELD</th><th scope="col">GOALS PER WEDSTRIJD</th><th>TOERNOOIEN</th><th><span aria-hidden="true">🏆</span> TITELS (FINALES)</th></tr></thead>
-    <tbody>${s.players.sort((a,b)=>b.goals-a.goals).map((p,i)=>`<tr data-player="${esc(p.id)}"><td><span class="rank">${i+1}</span>${scorerLabel(p)}</td><td class="lime">${p.goals}</td><td>${p.played}</td><td>${p.played?(p.goals/p.played).toLocaleString('nl-NL',{maximumFractionDigits:2}):'—'}</td><td>${p.tournamentsPlayed}</td><td>${p.titles} (${p.finals})</td></tr>`).join('')}</tbody>
-   </table>${!s.players.length?'<div class="quiet">Nog geen doelpunten aan spelers toegewezen.</div>':''}</div>`}</div>`;
+   <div id="scorer-results">${scorerView==='nationalities'?renderNationalityTable(s.players):renderScorerTable(s.players,tournaments,{wk:scorerScope==='wk'})}</div>`;
  case 'duels':
   return `<div class="section-title"><h2>Onderlinge duels</h2></div>
    ${s.duels.length ? `<div class="cards">${s.duels.map((d,i)=>`<button class="tournament-card" data-duel="${i}"><h3>${d.ids.map(id=>esc(s.teams.find(t=>t.id===id)?.name)).join(' × ')}</h3><p>${d.matches.length} ontmoetingen · ${d.goals} goals</p><small>${d.ids.map(id=>`${esc(s.teams.find(t=>t.id===id)?.name)}: ${d.matches.filter(m=>winner(m)===id).length} zeges`).join(' · ')}</small></button>`).join('')}</div>` : '<div class="quiet">Nog geen onderlinge duels in deze selectie.</div>'}`;
@@ -837,6 +868,22 @@ $('#modal').addEventListener('close',()=>{
  if(!$('#modal').open)scorerDirectory=null;
 });
 $('#app').addEventListener('click', event => {
+ if(event.target.closest('[data-open-wk-scorers]')){
+  statsSection='scorers';
+  scorerScope='wk';
+  scorerView='players';
+  location.hash='rankings';
+  return;
+ }
+ const scopeButton=event.target.closest('[data-scorer-scope]');
+ if(scopeButton){
+  if(scopeButton.dataset.scorerScope!==scorerScope){
+   scorerScope=scopeButton.dataset.scorerScope;
+   render();
+   $(`[data-scorer-scope="${scorerScope}"]`).focus();
+  }
+  return;
+ }
  const titleCountry=event.target.closest('[data-club-title-country]');
  if(titleCountry){
   openClubTitlesForCountry(titleCountry.dataset.clubTitleCountry);
@@ -874,10 +921,9 @@ $('#app').addEventListener('click', event => {
   return;
  }
  if(section===statsSection)return;
- $('[data-stats-section][aria-pressed="true"]').setAttribute('aria-pressed', 'false');
- statsSection = button.dataset.statsSection;
- button.setAttribute('aria-pressed', 'true');
- $('#stats-content').innerHTML = renderStatsSection();
+ statsSection=section;
+ render();
+ $(`[data-stats-section="${section}"]`).focus();
 });
 document.addEventListener('click',async e=>{const slot=e.target.closest('[data-empty-slot]');if(slot){const [tid,index,side]=slot.dataset.emptySlot.split('|');openAddTeams(tid,Number(index),Number(side));return;}const b=e.target.closest('button,a,tr');if(!b)return;try{if(b.dataset.manageTeams)openTeamManager(b.dataset.manageTeams);if(b.dataset.editSeed){const [tid,index,side]=b.dataset.editSeed.split('|');const t=state.tournaments.find(t=>t.id===tid);if(t.rounds[0][Number(index)].teams[Number(side)])openTeamChoice(tid,Number(index),Number(side),'edit');else openAddTeams(tid,Number(index),Number(side));}if(b.dataset.changeTeam){const {tid,index,side}=draft.teamEntry;await applyTeamEdit(tid,index,side,b.dataset.changeTeam);}if(b.hasAttribute('data-remove-team')){
  const {tid,index,side}=draft.teamEntry;
