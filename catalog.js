@@ -1,4 +1,4 @@
-import {validateVersion} from './engine.js?v=31af4d345645d41d';
+import {validateVersion} from './engine.js?v=3b728eac4e8ce5c7';
 export const DEFAULT_CATALOG_ID='builtin-sofifa-220002-v1';
 export function supplementProvidedRosters(version,catalog){
  if(!version)return version;
