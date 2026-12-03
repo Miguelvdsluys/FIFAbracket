@@ -1,4 +1,4 @@
-const VERSION='429fbe87e1ec85b9';
+const VERSION='31af4d345645d41d';
 const PREFIX=`fifa22-${new URL(self.registration.scope).pathname}-`;
 const CACHE=PREFIX+VERSION;
 const IMAGE_CACHE=PREFIX+'team-images-v1';

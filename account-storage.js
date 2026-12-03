@@ -1,4 +1,4 @@
-import { DEFAULT_CATALOG_ID } from './catalog.js?v=429fbe87e1ec85b9';
+import { DEFAULT_CATALOG_ID } from './catalog.js?v=31af4d345645d41d';
 
 const chunkSize = 700_000;
 const maxChunks = 8;
